@@ -84,6 +84,7 @@ fn supported(kind : String) -> Bool {
     | "DaemonSet"
     | "StatefulSet"
     | "ReplicaSet"
+    | "CronJob"
     | "Job"
     | "ReplicationController" => true
     _ => false
@@ -124,6 +125,11 @@ fn Bundle::add(
   let spec = get(raw, "spec")
   guard spec is Object(_) else {
     raise InputError("\{root}/spec must be an object")
+  }
+  let spec = if kind == "CronJob" {
+    get(get(spec, "jobTemplate"), "spec")
+  } else {
+    spec
   }
   let resource : Resource = { kind, name, ns_name, root, spec, metadata, }
   guard !self.seen.contains(resource.id()) else {

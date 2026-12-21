@@ -83,13 +83,20 @@ fn check_service(
   service : Resource,
   findings : Array[Finding],
   targets : Array[Target],
+  notes : Array[Finding],
 ) -> Unit {
   // Endpoints for selectorless Services can be created outside this bundle.
   if str(service.spec, "type") == "ExternalName" {
+    service.report(
+      notes, "EXT001", "/spec/type", "ExternalName resolution depends on DNS",
+    )
     return
   }
   guard get(service.spec, "selector") is Object(selector) &&
     !selector.is_empty() else {
+    service.report(
+      notes, "EXT002", "/spec", "No Pod selector. Check the externally managed EndpointSlices",
+    )
     return
   }
   let candidates = bundle.workloads.get_or_default(service.ns_name, [])
@@ -99,6 +106,24 @@ fn check_service(
       findings, "SVC001", "/spec/selector", "No Pod template in this namespace matches every selector. Check template labels or include the missing workload",
     )
     return
+  }
+  for backend in matches {
+    let id = backend.id()
+    if backend.kind == "CronJob" || backend.kind == "Job" {
+      service.report(
+        notes,
+        "LIFE001",
+        "/spec/selector",
+        "This selector includes \{id}. Batch Pods can disappear between runs",
+      )
+    } else if get(backend.spec, "replicas") is Number(0.0, ..) {
+      service.report(
+        notes,
+        "LIFE002",
+        "/spec/selector",
+        "\{id} declares zero replicas. This template may provide no live endpoint",
+      )
+    }
   }
   for i, port in items(service.spec, "ports") {
     let path = "/spec/ports/\{i}"

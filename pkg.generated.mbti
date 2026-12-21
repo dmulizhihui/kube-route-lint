@@ -29,6 +29,7 @@ pub struct Report {
   checked : Int32
   ignored : Int32
   findings : Array[Finding]
+  notes : Array[Finding]
   targets : Array[Target]
 }
 

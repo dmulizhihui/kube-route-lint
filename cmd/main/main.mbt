@@ -56,6 +56,9 @@ fn main {
         "\{link.service} \{link.port}/\{link.protocol} -> \{link.workload} \{link.target}",
       )
     }
+    for n in r.notes {
+      println("note \{n.code} \{n.resource} \{n.path}  \{n.message}")
+    }
     for f in r.findings {
       println("\{f.code} \{f.resource} \{f.path}  \{f.message}")
     }

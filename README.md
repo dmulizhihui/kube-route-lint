@@ -47,6 +47,7 @@ node _build/js/release/build/cmd/main/main.js --json examples/working.json
 | --- | --- |
 | checked / ignored | 已识别与忽略的资源数，列表容器不计数 |
 | targets | 每个 Service 端口能映射到的工作负载、协议和目标端口。映射成功不代表进程确实在监听 |
+| notes | 非阻断提醒。外部管理、零副本和临时批处理后端需要结合运行状态核实 |
 | findings | 每项包含 code、resource、path 和 message。path 是指向原始文档字段的 JSON Pointer |
 
 ## 规则及边界
@@ -56,13 +57,15 @@ node _build/js/release/build/cmd/main/main.js --json examples/working.json
 | ING001 | 默认后端和每条 HTTP 路径引用的 Service 必须位于同一命名空间并包含在输入中 |
 | ING002 | Ingress 引用必须匹配 Service 暴露的端口名或端口号 |
 | ING003 | HTTP 路径需要可用的 TCP 服务端口 |
+| EXT001 / EXT002 | 外部 DNS 或手动维护的 EndpointSlice 需要额外验证，仅提示 |
+| LIFE001 / LIFE002 | 选择器选中了 Job、CronJob 的短时实例或副本数为零的工作负载，仅提示 |
 | WRK001 | 工作负载自身的 selector 与 Pod 模板不匹配。拒绝将该模板当成可用后端 |
 | SVC001 | Service 的全部选择标签必须同时匹配至少一个同命名空间 Pod 或工作负载模板 |
 | SVC002 | 每个匹配后端都需提供指定名称的容器端口，以防只有少数实例能提供服务 |
 | SVC003 | 端口名一致还要求协议一致，省略协议时默认 TCP |
 | SVC004 | 解析目标端口时检测非法范围、非整数或无效的映射值 |
 
-- 以 networking.k8s.io/v1 的 Ingress 结构为准。支持 Service、Pod、Deployment、StatefulSet、DaemonSet、ReplicaSet、ReplicationController 与 Job。按 kind 识别对象，不检验 API 版本或完整 schema。建议与 Kubernetes 的字段校验一起使用。
+- 以 networking.k8s.io/v1 的 Ingress 结构为准。支持 Service、Pod、Deployment、StatefulSet、DaemonSet、ReplicaSet、ReplicationController、Job 和 CronJob。按 kind 识别对象，不检验 API 版本或完整 schema。建议与 Kubernetes 的字段校验一起使用。
 - 对 Service 选择器按 workload 的 Pod 模板标签匹配。普通容器和 restartPolicy 为 Always 的初始化容器都可提供命名端口。明确的数字端口不要求声明 containerPort。省略 targetPort 时沿用 Service 端口。
 - 自定义资源后端不参与 Ingress 检查。无选择器、空选择器及 ExternalName Service 不推断 Pod。对于无头 Service，不模拟 DNS 或控制器的特殊行为。
 - 输入必须包含足够的上下文。清单不完整会报告缺失引用。无法检查实际就绪状态、DNS、网络策略、证书和集群控制器行为。目标数按模板而非副本计数。
@@ -81,7 +84,7 @@ moon build --target js --release
 node --test tests/cli.test.mjs
 ```
 
-测试环境为 Windows x64，moon 0.1.20261207、moonc v1.0.0-rc2 和 Node.js 24.13.0。12 项 MoonBit 用例覆盖命名空间隔离、类型化列表、默认后端、协议、标签、滚动升级和非法输入等场景。另有 4 项独立命令行测试覆盖编译产物、标准输入、机器报告、退出码和修复后的重新验证。
+测试环境为 Windows x64，moon 0.1.20261207、moonc v1.0.0-rc2 和 Node.js 24.13.0。MoonBit 用例覆盖命名空间隔离、类型化列表、默认后端、协议、标签、滚动升级和非法输入等场景。另有 4 项独立命令行测试覆盖编译产物、标准输入、机器报告、退出码和修复后的重新验证。
 
 ## 来源、许可与开发说明
 
