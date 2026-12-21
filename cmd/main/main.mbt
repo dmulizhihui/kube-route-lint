@@ -22,14 +22,15 @@ extern "js" fn usage_error(message : String) -> Unit =
 
 ///|
 fn main {
-  let usage = "Usage: kube-route-lint [--json] <file.json|-> [more files...]"
+  let usage = "Usage: kube-route-lint [--json|--sarif] <file.json|-> [more files...]"
   let argv = args()
   if argv.length() == 1 && (argv[0] == "--help" || argv[0] == "-h") {
     println(usage)
     return
   }
   let json = argv.length() > 0 && argv[0] == "--json"
-  let first = if json { 1 } else { 0 }
+  let sarif = argv.length() > 0 && argv[0] == "--sarif"
+  let first = if json || sarif { 1 } else { 0 }
   if first >= argv.length() {
     usage_error(usage)
     return
@@ -60,7 +61,9 @@ fn main {
       return
     }
   }
-  if json {
+  if sarif {
+    println(@lint.to_sarif(r).stringify())
+  } else if json {
     println(@json.to_json(r).stringify())
   } else {
     for link in r.targets {

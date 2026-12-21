@@ -39,7 +39,9 @@ moon build --target js --release
 node _build/js/release/build/cmd/main/main.js --json examples/working.json
 ```
 
-命令支持 `[--json] <file.json|->`，使用 `-` 从标准输入读取。多个文件可以一起检查，例如 `moon run cmd/main -- ingress.json service.json pods.json`。文件顺序不影响引用解析，每条诊断保留 source 文件名和文件内路径，跨文件的重复资源视为输入错误。输入可以是单个资源、对象数组、Kubernetes List 或 PodList、ServiceList 等已支持资源的类型化列表。请先把多文档 YAML 转成一份 JSON，保留目标命名空间下完整的 Service 和工作负载。空命名空间按 default 处理。
+命令支持 `[--json|--sarif] <file.json|->`，使用 `-` 从标准输入读取。多个文件可以一起检查，例如 `moon run cmd/main -- ingress.json service.json pods.json`。文件顺序不影响引用解析，每条诊断保留 source 文件名和文件内路径，跨文件的重复资源视为输入错误。输入可以是单个资源、对象数组、Kubernetes List 或 PodList、ServiceList 等已支持资源的类型化列表。请先把多文档 YAML 转成一份 JSON，保留目标命名空间下完整的 Service 和工作负载。空命名空间按 default 处理。
+
+可切换到 SARIF 2.1.0 格式，例如 `moon run cmd/main -- --sarif examples/working.json`。每项结果按错误或提示标注，保留来源文件、资源名和 JSON Pointer。使用逻辑位置，不推测源码行号，要求物理行号的代码扫描平台可能无法显示行内批注。
 
 编译产物直接由 Node 运行时，退出码 **0** 表示未发现所检查的问题，**1** 表示发现路由问题，**2** 表示输入有误或无法读取。退出码 0 和 1 时，`--json` 向标准输出写一份报告。退出码 2 时，请从标准错误读取原因。
 

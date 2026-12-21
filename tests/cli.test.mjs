@@ -80,3 +80,28 @@ test("cross-file resource collisions fail before diagnostics", () => {
   assert.match(result.stderr, /broken[.]json.*duplicates/);
   assert.equal(result.stdout, "");
 });
+
+test("SARIF preserves field identity, severity and CLI failure behavior", () => {
+  const result = run(["--sarif", "examples/broken.json"]);
+  assert.equal(result.status, 1);
+  const doc = JSON.parse(result.stdout);
+  assert.equal(doc.version, "2.1.0");
+  const report = doc.runs[0];
+  assert.equal(report.tool.driver.name, "Kube Route Lint");
+  assert.deepEqual(report.results.map(x => x.ruleId), ["ING002", "SVC002"]);
+  const entry = report.results[1];
+  assert.equal(entry.level, "error");
+  assert.equal(entry.locations[0].logicalLocations[0].name, "Service/checkout/cart");
+  assert.equal(entry.properties.source, "examples/broken.json");
+  assert.equal(entry.properties.pointer, "/items/1/spec/ports/0/targetPort");
+});
+
+test("SARIF emits advisory-only results without rejecting the release", () => {
+  const result = run(["--sarif", "-"], JSON.stringify({
+    kind: "Service", metadata: {name: "db"}, spec: {ports: [{port: 5432}]}
+  }));
+  assert.equal(result.status, 0);
+  const entry = JSON.parse(result.stdout).runs[0].results[0];
+  assert.equal(entry.level, "note");
+  assert.equal(entry.ruleId, "EXT002");
+});

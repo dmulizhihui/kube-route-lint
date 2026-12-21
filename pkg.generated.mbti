@@ -11,6 +11,8 @@ pub fn analyze(String) -> Report raise InputError
 
 pub fn analyze_files(Array[(String, String)]) -> Report raise InputError
 
+pub fn to_sarif(Report) -> @json.Json
+
 // Errors
 #derive(@debug.Debug)
 pub suberror InputError {
