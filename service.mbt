@@ -94,9 +94,14 @@ fn check_service(
   }
   guard get(service.spec, "selector") is Object(selector) &&
     !selector.is_empty() else {
-    service.report(
-      notes, "EXT002", "/spec", "No Pod selector. Check the externally managed EndpointSlices",
-    )
+    guard bundle.slices.get(service.ns_name + "/" + service.name)
+      is Some(slices) else {
+      service.report(
+        notes, "EXT002", "/spec", "No Pod selector. Check the externally managed EndpointSlices",
+      )
+      return
+    }
+    check_slices(service, slices, findings, targets, notes)
     return
   }
   let candidates = bundle.workloads.get_or_default(service.ns_name, [])

@@ -76,6 +76,7 @@ fn items(obj : Json, key : String) -> Array[Json] {
 ///|
 priv struct Bundle {
   seen : Map[String, Bool]
+  slices : Map[String, Array[Resource]]
   services : Map[String, Resource]
   ingresses : Array[Resource]
   workloads : Map[String, Array[Resource]]
@@ -86,6 +87,7 @@ priv struct Bundle {
 fn supported(kind : String) -> Bool {
   match kind {
     "Ingress"
+    | "EndpointSlice"
     | "Service"
     | "Pod"
     | "Deployment"
@@ -131,7 +133,7 @@ fn Bundle::add(
   }
   let ns = str(metadata, "namespace")
   let ns_name = if ns == "" { "default" } else { ns }
-  let spec = get(raw, "spec")
+  let spec = if kind == "EndpointSlice" { raw } else { get(raw, "spec") }
   guard spec is Object(_) else {
     raise InputError("\{root}/spec must be an object")
   }
@@ -156,6 +158,10 @@ fn Bundle::add(
   match kind {
     "Service" => self.services["\{ns_name}/\{name}"] = resource
     "Ingress" => self.ingresses.push(resource)
+    "EndpointSlice" => {
+      let service = str(get(metadata, "labels"), "kubernetes.io/service-name")
+      self.slices.get_or_init("\{ns_name}/\{service}", () => []).push(resource)
+    }
     _ => self.workloads.get_or_init(ns_name, () => []).push(resource)
   }
 }
@@ -164,6 +170,7 @@ fn Bundle::add(
 fn parse_bundle(inputs : Array[(String, String)]) -> Bundle raise InputError {
   let bundle : Bundle = {
     seen: {},
+    slices: {},
     services: {},
     ingresses: [],
     workloads: {},
