@@ -5,6 +5,7 @@ pub struct Report {
   checked : Int32
   ignored : Int32
   findings : Array[Finding]
+  targets : Array[Target]
 }
 
 ///|
@@ -15,5 +16,9 @@ pub fn analyze(input : String) -> Report raise InputError {
   for ingress in bundle.ingresses {
     check_ingress(bundle, ingress, findings)
   }
-  { checked: bundle.seen.length(), ignored: bundle.ignored, findings, }
+  let targets = []
+  for _, service in bundle.services {
+    check_service(bundle, service, findings, targets)
+  }
+  { targets, checked: bundle.seen.length(), ignored: bundle.ignored, findings, }
 }

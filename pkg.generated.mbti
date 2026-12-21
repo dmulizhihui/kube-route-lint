@@ -29,6 +29,16 @@ pub struct Report {
   checked : Int32
   ignored : Int32
   findings : Array[Finding]
+  targets : Array[Target]
+}
+
+#derive(@json.ToJson)
+pub struct Target {
+  service : String
+  port : Int32
+  protocol : String
+  workload : String
+  target : Int32
 }
 
 // Type aliases

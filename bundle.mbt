@@ -21,6 +21,7 @@ priv struct Resource {
   kind : String
   name : String
   root : String
+  metadata : Json
   spec : Json
 }
 
@@ -69,7 +70,7 @@ priv struct Bundle {
   seen : Map[String, Bool]
   services : Map[String, Resource]
   ingresses : Array[Resource]
-  workloads : Array[Resource]
+  workloads : Map[String, Array[Resource]]
   mut ignored : Int32
 }
 
@@ -124,7 +125,7 @@ fn Bundle::add(
   guard spec is Object(_) else {
     raise InputError("\{root}/spec must be an object")
   }
-  let resource : Resource = { kind, name, ns_name, root, spec, }
+  let resource : Resource = { kind, name, ns_name, root, spec, metadata, }
   guard !self.seen.contains(resource.id()) else {
     raise InputError("\{root} duplicates \{resource.id()}")
   }
@@ -132,7 +133,7 @@ fn Bundle::add(
   match kind {
     "Service" => self.services["\{ns_name}/\{name}"] = resource
     "Ingress" => self.ingresses.push(resource)
-    _ => self.workloads.push(resource)
+    _ => self.workloads.get_or_init(ns_name, () => []).push(resource)
   }
 }
 
@@ -148,7 +149,7 @@ fn parse_bundle(input : String) -> Bundle raise InputError {
     seen: {},
     services: {},
     ingresses: [],
-    workloads: [],
+    workloads: {},
     ignored: 0,
   }
   match raw {
