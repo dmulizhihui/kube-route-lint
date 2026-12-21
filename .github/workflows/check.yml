@@ -1,0 +1,34 @@
+name: Kube Route Lint
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: route-lint-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  js:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+      - name: Print toolchain versions
+        run: |
+          moon version
+          node --version
+      - name: Check sources
+        run: moon check --target js --deny-warn
+      - name: Build release CLI
+        run: moon build --target js --release
+      - name: Run MoonBit tests
+        run: moon test --target js
+      - name: Check the compiled CLI on good and broken manifests
+        run: node --test tests/cli.test.mjs
