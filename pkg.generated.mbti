@@ -1,0 +1,36 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "dmulizhihui/kube_route_lint"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn analyze(String) -> Report raise InputError
+
+// Errors
+#derive(@debug.Debug)
+pub suberror InputError {
+  InputError(String)
+}
+
+// Types and methods
+#derive(@json.ToJson)
+pub struct Finding {
+  code : String
+  resource : String
+  path : String
+  message : String
+}
+
+#derive(@json.ToJson)
+pub struct Report {
+  checked : Int32
+  ignored : Int32
+  findings : Array[Finding]
+}
+
+// Type aliases
+
+// Traits
