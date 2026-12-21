@@ -22,27 +22,39 @@ extern "js" fn usage_error(message : String) -> Unit =
 
 ///|
 fn main {
-  let usage = "Usage: kube-route-lint [--json] <file.json|->"
-  let (path, json) = match args() {
-    ["--help"] | ["-h"] => {
-      println(usage)
-      return
-    }
-    [file] if !file.has_prefix("--") => (file, false)
-    ["--json", file] => (file, true)
-    _ => {
+  let usage = "Usage: kube-route-lint [--json] <file.json|-> [more files...]"
+  let argv = args()
+  if argv.length() == 1 && (argv[0] == "--help" || argv[0] == "-h") {
+    println(usage)
+    return
+  }
+  let json = argv.length() > 0 && argv[0] == "--json"
+  let first = if json { 1 } else { 0 }
+  if first >= argv.length() {
+    usage_error(usage)
+    return
+  }
+  let inputs = []
+  let mut piped = false
+  for i in first..<argv.length() {
+    let path = argv[i]
+    if path.has_prefix("--") || (path == "-" && piped) {
       usage_error(usage)
       return
     }
+    if path == "-" {
+      piped = true
+    }
+    let source = read_file(path)
+    if source.is_empty() {
+      usage_error(
+        "Cannot read \{path} or input is empty (requires Node.js 22.3+)",
+      )
+      return
+    }
+    inputs.push((path, source))
   }
-  let source = read_file(path)
-  if source.is_empty() {
-    usage_error(
-      "Cannot read the input or the file is empty (requires Node.js 22.3+)",
-    )
-    return
-  }
-  let r = @lint.analyze(source) catch {
+  let r = @lint.analyze_files(inputs) catch {
     @lint.InputError(message) => {
       usage_error(message)
       return
@@ -57,10 +69,12 @@ fn main {
       )
     }
     for n in r.notes {
-      println("note \{n.code} \{n.resource} \{n.path}  \{n.message}")
+      println(
+        "note \{n.code} \{n.resource} \{n.source}#\{n.path}  \{n.message}",
+      )
     }
     for f in r.findings {
-      println("\{f.code} \{f.resource} \{f.path}  \{f.message}")
+      println("\{f.code} \{f.resource} \{f.source}#\{f.path}  \{f.message}")
     }
     println(
       "\{r.checked} checked, \{r.ignored} ignored, \{r.targets.length()} mappings, \{r.findings.length()} findings",

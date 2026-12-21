@@ -12,7 +12,15 @@ pub struct Report {
 ///|
 /// Analyze an offline bundle of Kubernetes JSON resources.
 pub fn analyze(input : String) -> Report raise InputError {
-  let bundle = parse_bundle(input)
+  analyze_files([("", input)])
+}
+
+///|
+/// Cross-check named documents together while retaining per-document JSON Pointers.
+pub fn analyze_files(
+  inputs : Array[(String, String)],
+) -> Report raise InputError {
+  let bundle = parse_bundle(inputs)
   let findings = []
   check_controllers(bundle, findings)
   for ingress in bundle.ingresses {

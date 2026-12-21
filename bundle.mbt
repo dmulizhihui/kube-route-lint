@@ -9,6 +9,7 @@ pub suberror InputError {
 /// The path is a JSON Pointer into the input document.
 #derive(ToJson)
 pub struct Finding {
+  source : String
   code : String
   resource : String
   path : String
@@ -17,6 +18,7 @@ pub struct Finding {
 
 ///|
 priv struct Resource {
+  source : String
   ns_name : String
   kind : String
   name : String
@@ -38,7 +40,13 @@ fn Resource::report(
   path : String,
   message : String,
 ) -> Unit {
-  findings.push({ code, resource: self.id(), path: self.root + path, message, })
+  findings.push({
+    source: self.source,
+    code,
+    resource: self.id(),
+    path: self.root + path,
+    message,
+  })
 }
 
 ///|
@@ -95,6 +103,7 @@ fn supported(kind : String) -> Bool {
 fn Bundle::add(
   self : Bundle,
   raw : Json,
+  source : String,
   root : String,
   inherited~ : String = "",
 ) -> Unit raise InputError {
@@ -107,7 +116,7 @@ fn Bundle::add(
       raise InputError("\{root}/items must be an array")
     }
     for i, child in entries {
-      self.add(child, "\{root}/items/\{i}", inherited=child_kind)
+      self.add(child, source, "\{root}/items/\{i}", inherited=child_kind)
     }
     return
   }
@@ -131,7 +140,15 @@ fn Bundle::add(
   } else {
     spec
   }
-  let resource : Resource = { kind, name, ns_name, root, spec, metadata, }
+  let resource : Resource = {
+    source,
+    kind,
+    name,
+    ns_name,
+    root,
+    spec,
+    metadata,
+  }
   guard !self.seen.contains(resource.id()) else {
     raise InputError("\{root} duplicates \{resource.id()}")
   }
@@ -144,13 +161,7 @@ fn Bundle::add(
 }
 
 ///|
-fn parse_bundle(input : String) -> Bundle raise InputError {
-  let raw = @json.parse(input, reject_duplicate_keys=true) catch {
-    _ =>
-      raise InputError(
-        "Expected JSON without duplicate keys, up to 128 levels deep",
-      )
-  }
+fn parse_bundle(inputs : Array[(String, String)]) -> Bundle raise InputError {
   let bundle : Bundle = {
     seen: {},
     services: {},
@@ -158,12 +169,30 @@ fn parse_bundle(input : String) -> Bundle raise InputError {
     workloads: {},
     ignored: 0,
   }
-  match raw {
-    Array(entries) =>
-      for i, entry in entries {
-        bundle.add(entry, "/\{i}")
+  let files : Map[String, Bool] = Map([])
+  for pair in inputs {
+    let (source, input) = pair
+    if files.contains(source) {
+      raise InputError("Duplicate input name \{source}")
+    }
+    files[source] = true
+    let raw = @json.parse(input, reject_duplicate_keys=true) catch {
+      _ =>
+        raise InputError(
+          "\{source} expected JSON without duplicate keys, up to 128 levels deep",
+        )
+    }
+    try {
+      match raw {
+        Array(entries) =>
+          for i, entry in entries {
+            bundle.add(entry, source, "/\{i}")
+          }
+        _ => bundle.add(raw, source, "")
       }
-    _ => bundle.add(raw, "")
+    } catch {
+      InputError(message) => raise InputError("\{source} \{message}")
+    }
   }
   if bundle.seen.is_empty() {
     raise InputError("No supported Kubernetes resources found")

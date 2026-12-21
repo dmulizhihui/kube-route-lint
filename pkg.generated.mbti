@@ -9,6 +9,8 @@ import {
 // Values
 pub fn analyze(String) -> Report raise InputError
 
+pub fn analyze_files(Array[(String, String)]) -> Report raise InputError
+
 // Errors
 #derive(@debug.Debug)
 pub suberror InputError {
@@ -18,6 +20,7 @@ pub suberror InputError {
 // Types and methods
 #derive(@json.ToJson)
 pub struct Finding {
+  source : String
   code : String
   resource : String
   path : String

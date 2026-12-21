@@ -59,3 +59,24 @@ test("fixing precisely the two reported fields restores both targets", () => {
   assert.deepEqual(report.findings, []);
   assert.deepEqual(report.targets.map(t => t.target), [8080, 8081]);
 });
+
+test("a separately rendered Ingress can reference a Service from another file", () => {
+  const edge = {kind: "Ingress",metadata:{name:"extra", namespace:"checkout"},
+    spec:{defaultBackend:{service:{name:"cart",port:{name:"web"}}}}};
+  const valid = run(["--json", "-", "examples/working.json"], JSON.stringify(edge));
+  assert.equal(valid.status, 0);
+  assert.equal(JSON.parse(valid.stdout).checked, 5);
+  edge.spec.defaultBackend.service.port.name = "wrong";
+  const invalid = run(["--json", "examples/working.json", "-"], JSON.stringify(edge));
+  assert.equal(invalid.status, 1);
+  const problem = JSON.parse(invalid.stdout).findings[0];
+  assert.equal(problem.source, "-");
+  assert.equal(problem.path, "/spec/defaultBackend/service/port");
+});
+
+test("cross-file resource collisions fail before diagnostics", () => {
+  const result = run(["examples/working.json", "examples/broken.json"]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /broken[.]json.*duplicates/);
+  assert.equal(result.stdout, "");
+});

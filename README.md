@@ -39,7 +39,7 @@ moon build --target js --release
 node _build/js/release/build/cmd/main/main.js --json examples/working.json
 ```
 
-命令支持 `[--json] <file.json|->`，使用 `-` 从标准输入读取。输入可以是单个资源、对象数组、Kubernetes List 或 PodList、ServiceList 等已支持资源的类型化列表。请先把多文档 YAML 转成一份 JSON，保留目标命名空间下完整的 Service 和工作负载。空命名空间按 default 处理。
+命令支持 `[--json] <file.json|->`，使用 `-` 从标准输入读取。多个文件可以一起检查，例如 `moon run cmd/main -- ingress.json service.json pods.json`。文件顺序不影响引用解析，每条诊断保留 source 文件名和文件内路径，跨文件的重复资源视为输入错误。输入可以是单个资源、对象数组、Kubernetes List 或 PodList、ServiceList 等已支持资源的类型化列表。请先把多文档 YAML 转成一份 JSON，保留目标命名空间下完整的 Service 和工作负载。空命名空间按 default 处理。
 
 编译产物直接由 Node 运行时，退出码 **0** 表示未发现所检查的问题，**1** 表示发现路由问题，**2** 表示输入有误或无法读取。退出码 0 和 1 时，`--json` 向标准输出写一份报告。退出码 2 时，请从标准错误读取原因。
 
@@ -48,7 +48,7 @@ node _build/js/release/build/cmd/main/main.js --json examples/working.json
 | checked / ignored | 已识别与忽略的资源数，列表容器不计数 |
 | targets | 每个 Service 端口能映射到的工作负载、协议和目标端口。映射成功不代表进程确实在监听 |
 | notes | 非阻断提醒。外部管理、零副本和临时批处理后端需要结合运行状态核实 |
-| findings | 每项包含 code、resource、path 和 message。path 是指向原始文档字段的 JSON Pointer |
+| findings | 每项包含 source、code、resource、path 和 message。path 是指向原始文档字段的 JSON Pointer |
 
 ## 规则及边界
 
@@ -73,7 +73,7 @@ node _build/js/release/build/cmd/main/main.js --json examples/working.json
 
 ## 在 MoonBit 中复用
 
-导入 `"dmulizhihui/kube_route_lint" @lint` 后调用 `@lint.analyze(input)`，返回 Report 或抛出 InputError。公开类型见 [pkg.generated.mbti](pkg.generated.mbti)。核心逻辑不执行 I/O，仅命令行入口使用 Node 读取参数、文件和设置退出码。
+导入 `"dmulizhihui/kube_route_lint" @lint` 后调用 `@lint.analyze(input)`，返回 Report 或抛出 InputError。处理多份文档时可调用 `@lint.analyze_files([("a.json", first), ("b.json", second)])`。公开类型见 [pkg.generated.mbti](pkg.generated.mbti)。核心逻辑不执行 I/O，仅命令行入口使用 Node 读取参数、文件和设置退出码。
 
 ## 验证
 
@@ -84,7 +84,7 @@ moon build --target js --release
 node --test tests/cli.test.mjs
 ```
 
-测试环境为 Windows x64，moon 0.1.20261207、moonc v1.0.0-rc2 和 Node.js 24.13.0。MoonBit 用例覆盖命名空间隔离、类型化列表、默认后端、协议、标签、滚动升级和非法输入等场景。另有 4 项独立命令行测试覆盖编译产物、标准输入、机器报告、退出码和修复后的重新验证。
+测试环境为 Windows x64，moon 0.1.20261207、moonc v1.0.0-rc2 和 Node.js 24.13.0。MoonBit 用例覆盖命名空间隔离、类型化列表、默认后端、协议、标签、滚动升级和非法输入等场景。另有独立命令行测试覆盖编译产物、标准输入、机器报告、退出码和修复后的重新验证。
 
 ## 来源、许可与开发说明
 
