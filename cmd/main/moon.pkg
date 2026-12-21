@@ -1,0 +1,6 @@
+import {
+  "moonbitlang/core/json",
+  "dmulizhihui/kube_route_lint" @lint,
+}
+
+pkgtype(kind: "executable")
