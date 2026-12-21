@@ -13,6 +13,7 @@ pub struct Report {
 pub fn analyze(input : String) -> Report raise InputError {
   let bundle = parse_bundle(input)
   let findings = []
+  check_controllers(bundle, findings)
   for ingress in bundle.ingresses {
     check_ingress(bundle, ingress, findings)
   }

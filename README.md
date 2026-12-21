@@ -56,6 +56,7 @@ node _build/js/release/build/cmd/main/main.js --json examples/working.json
 | ING001 | 默认后端和每条 HTTP 路径引用的 Service 必须位于同一命名空间并包含在输入中 |
 | ING002 | Ingress 引用必须匹配 Service 暴露的端口名或端口号 |
 | ING003 | HTTP 路径需要可用的 TCP 服务端口 |
+| WRK001 | 工作负载自身的 selector 与 Pod 模板不匹配。拒绝将该模板当成可用后端 |
 | SVC001 | Service 的全部选择标签必须同时匹配至少一个同命名空间 Pod 或工作负载模板 |
 | SVC002 | 每个匹配后端都需提供指定名称的容器端口，以防只有少数实例能提供服务 |
 | SVC003 | 端口名一致还要求协议一致，省略协议时默认 TCP |
