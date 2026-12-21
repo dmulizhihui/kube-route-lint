@@ -57,6 +57,7 @@ node _build/js/release/build/cmd/main/main.js --json examples/working.json
 | ING001 | 默认后端和每条 HTTP 路径引用的 Service 必须位于同一命名空间并包含在输入中 |
 | ING002 | Ingress 引用必须匹配 Service 暴露的端口名或端口号 |
 | ING003 | HTTP 路径需要可用的 TCP 服务端口 |
+| ING004 | 同一 Ingress 类别的相同域名、路径和路径类型指向不同后端，仅提示，避免把灰度分流误判为错误 |
 | EPS001 / EPS002 | 关联切片中找不到同名同协议的端口，或找不到明确就绪的地址。前者阻断，后者仅提示 |
 | EXT001 / EXT002 | 外部 DNS 或手动维护的 EndpointSlice 需要额外验证，仅提示 |
 | LIFE001 / LIFE002 | 选择器选中了 Job、CronJob 的短时实例或副本数为零的工作负载，仅提示 |
@@ -68,7 +69,7 @@ node _build/js/release/build/cmd/main/main.js --json examples/working.json
 
 - 以 networking.k8s.io/v1 的 Ingress 结构为准。支持 Service、Pod、Deployment、StatefulSet、DaemonSet、ReplicaSet、ReplicationController、Job 和 CronJob。按 kind 识别对象，不检验 API 版本或完整 schema。建议与 Kubernetes 的字段校验一起使用。
 - 对 Service 选择器按 workload 的 Pod 模板标签匹配。普通容器和 restartPolicy 为 Always 的初始化容器都可提供命名端口。明确的数字端口不要求声明 containerPort。省略 targetPort 时沿用 Service 端口。
-- 自定义资源后端不参与 Ingress 检查。无选择器、空选择器及 ExternalName Service 不推断 Pod。对前两种 Service，若提供了同命名空间且有 kubernetes.io/service-name 标签的 EndpointSlice，则汇总切片端口检查。按切片计映射，不打印地址。未提供切片时只提示。对于无头 Service，不模拟 DNS 或控制器的特殊行为。
+- 自定义资源后端不参与 Ingress 检查。冲突提示仅比较完全相同的路由键，支持按端口名和数字归一，跨命名空间比较同类别入口。不模拟通配域名、路径前缀覆盖关系或特定控制器策略。无选择器、空选择器及 ExternalName Service 不推断 Pod。对前两种 Service，若提供了同命名空间且有 kubernetes.io/service-name 标签的 EndpointSlice，则汇总切片端口检查。按切片计映射，不打印地址。未提供切片时只提示。对于无头 Service，不模拟 DNS 或控制器的特殊行为。
 - 输入必须包含足够的上下文。清单不完整会报告缺失引用。无法检查实际就绪状态、DNS、网络策略、证书和集群控制器行为。目标数按模板而非副本计数。
 - 重复 JSON 键、缺少必要元数据、重复资源标识或仅包含不支持的资源会导致输入失败。请只处理可信的、经过渲染的清单。程序一次性读取整个输入。
 

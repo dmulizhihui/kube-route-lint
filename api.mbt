@@ -28,6 +28,7 @@ pub fn analyze_files(
   }
   let targets = []
   let notes = []
+  check_route_owners(bundle, notes)
   for _, service in bundle.services {
     check_service(bundle, service, findings, targets, notes)
   }
